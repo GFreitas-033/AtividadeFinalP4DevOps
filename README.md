@@ -1,7 +1,7 @@
 # Unisin — Atividade Final DevOps (Fatec Lins — Prof. Antonio Seabra)
 
 Dupla: [preencher nomes + RAs]
-Site: https://unisin-site.pages.dev (confirmar URL apos o deploy)
+Site publicado: https://unisin-site.pages.dev (confirmado via Jenkins build #12)
 Repositorio: https://github.com/GFreitas-033/AtividadeFinalP4DevOps
 
 Site estatico em `site/` (`index.html` + `sobre.html` + `style.css`).
@@ -41,7 +41,7 @@ docker compose ps
 | Servico | Container | Imagem | Porta host -> container | Funcao |
 |---|---|---|---|---|
 | Jenkins controller | `jenkins-controller` | `jenkins/jenkins:lts-jdk21` | `8080:8080` (web), `50000:50000` (agente) | Orquestra a pipeline |
-| SonarQube | `sonarqube` | `sonarqube:lts` | `9000:9000` | Analise de codigo + painel Quality Gate |
+| SonarQube | `sonarqube` | `sonarqube:26.11.0.134175-community` | `9000:9000` | Analise de codigo + painel Quality Gate |
 | SonarQube DB | `sonarqube-db` | `postgres:16` | interna | Banco do SonarQube |
 | Agente (manual, ver secao 5) | `terraform-agent` | `agente-terraform:aula` (build de `Dockerfile.agent`) | rede `terraform-aula` | Roda `terraform`, `node/npm`, `wrangler` |
 
@@ -65,15 +65,14 @@ docker exec terraform-agent terraform version
 docker exec terraform-agent node --version
 ```
 
-Primeiro acesso ao Jenkins (http://localhost:8080):
+Primeiro acesso local (ambiente desta maquina, ja configurado):
 
-1. Pegue a senha inicial: `docker exec jenkins-controller cat /var/jenkins_home/secrets/initialAdminPassword`
-2. Instale plugins: Git, Pipeline, Credentials Binding, SonarQube Scanner.
-3. Crie no SonarQube um usuario admin e um token (identidade `sonarqube-token`)
-   e cadastre o servidor no Jenkins: **Gerenciar Jenkins -> System ->
-   SonarQube -> Nome `SonarQube`, URL `http://localhost:9000`, token**.
-4. Primeiro acesso ao SonarQube (http://localhost:9000): login `admin/admin`
-   e troque a senha.
+1. Jenkins abre anonimo em `http://localhost:8080` (modo lab, sem login).
+2. SonarQube em `http://localhost:9000`, login `admin/admin`.
+3. Credenciais Jenkins criadas no Global: `sonarqube-token`,
+   `cloudflare-api-token`, `cloudflare-account-id`.
+4. Servidor SonarQube cadastrado no Jenkins como `SonarQube`,
+   URL `http://sonarqube:9000`, credencial `sonarqube-token`.
 
 ## 4. Jenkinsfile — etapas reais
 
@@ -84,7 +83,7 @@ Primeiro acesso ao Jenkins (http://localhost:8080):
 | Validar HTML | `npm ci` + `npx html-validate site/*.html` (`.htmlvalidate.json`) |
 | Analisar TODO/FIXME | `grep -RniE "TODO\|FIXME" site` (informativo, nao bloqueia) |
 | Analisar SonarQube | `./node_modules/.bin/sonar-scanner` via `withSonarQubeEnv('SonarQube')` |
-| Quality Gate | `waitForQualityGate abortPipeline: true` |
+| Quality Gate | consulta CE + Quality Gate via API do SonarQube (`/api/qualitygates/project_status`) |
 | Validar Terraform | `terraform fmt -check`, `terraform init -lockfile=readonly`, `terraform validate` |
 | Planejar | `terraform plan -out=plano.tfplan` (com credenciais Cloudflare) |
 | Aprovar | `input` (10 min) — nada e aplicado sem clique |
@@ -92,9 +91,10 @@ Primeiro acesso ao Jenkins (http://localhost:8080):
 | Publicar | `wrangler pages deploy site --project-name=... --branch=...` |
 | Mostrar endereco | `terraform output -raw url` |
 
-Job no Jenkins: **Novo item -> Pipeline `terraform-cloudflare` -> Pipeline
-script from SCM -> Git URL do repo, Branch `*/main`, Script Path `Jenkinsfile`,
-Label `terraform-cloudflare`** (direciona para o agente da secao 5).
+Job no Jenkins: **Pipeline `terraform-cloudflare`** usando SCM
+`https://github.com/GFreitas-033/AtividadeFinalP4DevOps.git`, branch
+`feature/pipeline-devops`, Script Path `Jenkinsfile`, label
+`terraform-cloudflare` (agente da secao 5). Build #12 = `SUCCESS`.
 Gatilho automatico opcional: Poll SCM `H/5 * * * *`.
 
 Erros em validacao/Quality Gate/Terraform **abortam antes da publicacao**.
@@ -102,10 +102,11 @@ Veja a secao 8 para a demonstracao de falha.
 
 ### Quality Gate: bloqueia ou so consulta?
 
-Bloqueia. `waitForQualityGate abortPipeline: true` — se o Quality Gate reprovar,
-a pipeline para ali e nenhum `apply`/`wrangler` executa. Nao e soconsulta de
-painel. Print necessario: painel do SonarQube mostrando projeto `unisin-site`
-com Quality Gate **Passed** e o stage `Quality Gate` verde no Jenkins.
+Bloqueia. A etapa consulta a tarefa CE e o Quality Gate via API;
+se o Quality Gate reprovar, a pipeline para ali e nenhum
+`apply`/`wrangler` executa. Nao e so consulta de painel. Print necessario:
+painel do SonarQube mostrando projeto `unisin-site` com Quality Gate
+**Passed** e o stage `Quality Gate` verde no Jenkins.
 
 ## 5. Agente Terraform (build + run)
 
@@ -165,25 +166,22 @@ exigida mesmo quando o plano mostra `No changes`.
 
 ### Credenciais (nunca no Git)
 
-No Jenkins (**Gerenciar Jenkins -> Credenciais -> System -> Global**), criar
-`Secret text`:
+Criadas no Jenkins (**Gerenciar Jenkins -> Credenciais -> System -> Global**)
+como `Secret text`:
 
 - ID `cloudflare-api-token` — token Cloudflare com
   `Account / Cloudflare Pages / Edit` na conta do projeto.
 - ID `cloudflare-account-id` — Account ID da Cloudflare.
 - ID `sonarqube-token` — token de usuario do SonarQube.
 
-Tokens que faltam para eu executar por voce: Cloudflare API token, Cloudflare
-Account ID, SonarQube token, secret do agente Jenkins e versao exata do
-Terraform + nome exato do projeto Pages ja existente. Coloque cada valor no
-lugar indicado acima (Jenkins credenciais / variavel `TF_VAR_account_id` /
-SonarQube) — nunca dentro do `Jenkinsfile`, `.tf` ou commit.
+Valores de origem em `Docs/cloudlflare.txt` (fora do Git). Nenhum valor foi
+commitado em Jenkinsfile, `.tf` ou no repositorio.
 
 ## 7. SonarQube
 
 - Config: `sonar-project.properties` (`projectKey=unisin-site`, `sources=site`).
 - Scanner: `sonarqube-scanner` via `npm ci` (etapa `Analisar SonarQube`).
-- Jenkins: `withSonarQubeEnv('SonarQube')` + `waitForQualityGate`.
+- Jenkins: `withSonarQubeEnv('SonarQube')` + verificacao CE/Quality Gate via API.
 - Prints: dashboard do projeto no SonarQube com Quality Gate Passed,
   lista de issues (se houver) e comparacao antes/depois da correcao da
   secao 8.
