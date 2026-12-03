@@ -1,0 +1,15 @@
+{
+  "name": "unisin-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site estatico Unisin - Atividade Final DevOps (Fatec Lins)",
+  "scripts": {
+    "validate": "html-validate site/*.html",
+    "sonar": "sonar-scanner"
+  },
+  "devDependencies": {
+    "html-validate": "^8.0.0",
+    "sonarqube-scanner": "^4.0.0",
+    "wrangler": "^4.0.0"
+  }
+}

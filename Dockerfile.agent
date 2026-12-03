@@ -1,0 +1,14 @@
+ARG TF_VERSION=1.9.8
+FROM hashicorp/terraform:${TF_VERSION} AS terraform
+FROM node:22-bookworm-slim AS node
+FROM jenkins/inbound-agent:jdk21
+
+USER root
+COPY --from=terraform /bin/terraform /usr/local/bin/terraform
+COPY --from=node /usr/local/ /usr/local/
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl ca-certificates libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /home/jenkins/tfstate/cloudflare \
+    && chown -R jenkins:jenkins /home/jenkins/tfstate
+USER jenkins
