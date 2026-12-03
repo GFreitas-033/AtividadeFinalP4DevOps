@@ -68,7 +68,7 @@ pipeline {
               const project = info.projectKey || 'unisin-site';
               async function get(path, params) {
                 const url = host + path + '?' + new URLSearchParams(params);
-                const r = await fetch(url, {headers: {Authorization: 'Bearer ' + token}});
+                const r = await fetch(url, {headers: {Authorization: 'Basic ' + Buffer.from(token + ':').toString('base64')}});
                 if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
                 return r.json();
               }
