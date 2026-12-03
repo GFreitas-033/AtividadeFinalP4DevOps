@@ -2,6 +2,8 @@
 # Agente Terraform/Node/Wrangler fica FORA deste compose (precisa do secret do
 # Jenkins): veja README.md secao 5 para o docker run do agente.
 # Uso: docker compose up -d   (Jenkins em :8080, SonarQube em :9000)
+# SonarQube fixado em 26.11.0.134175-community (linha 2026.5, suportada).
+# NAO use sonarqube:lts (aponta para 9.9.8, descontinuada).
 
 services:
   jenkins:
@@ -16,13 +18,14 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
       - terraform_state:/home/jenkins/tfstate
+      - ./jenkins/init:/usr/share/jenkins/ref/init.groovy.d:ro
     networks:
       terraform-aula:
         aliases:
           - jenkins-aula
 
   sonarqube:
-    image: sonarqube:lts
+    image: sonarqube:26.11.0.134175-community
     container_name: sonarqube
     restart: unless-stopped
     ports:
