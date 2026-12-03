@@ -231,16 +231,14 @@ npx html-validate site/*.html   # 0 = ok, != 0 = falha e mostra a linha
 - [ ] Relatorio de 1 pagina: problema provocado, identificacao no log,
       correcao (commit), aprendizado. (Rascunho abaixo para adaptar.)
 
-### Rascunho do relatorio (adaptar com os commits reais)
+### Relatorio de 1 pagina
 
-> Problema: inserimos `<img src=ops2.png id=demo>` sem `alt` e com `id`
-> duplicado em `site/index.html`. Identificacao: etapa `Validar HTML`
-> falhou com `wcag/h37` + `no-dup-id`, pipeline abortou antes de `Planejar`
-> e `Publicar site` nao rodou (log + stages). Correcao: commit `fix: ...`
-> removendo o `id` duplicado e adicionando `alt`, revalidacao local
-> `npx html-validate` com saida 0, nova pipeline verde e navegacao testada.
-> Aprendizado: validacao automatizada bloqueia erro de HTML antes da
-> publicacao; erro que antes iria ao ar foi barrado na pipeline.
+Arquivo completo: `RELATORIO.md`.
+
+Resumo: o erro proposital foi duas imagens com `id` duplicado e uma sem `alt`;
+a pipeline falhou na etapa Validar HTML com `wcag/h37` e `no-dup-id`;
+a correção restaurada no commit `aa17ee5` resultou no build #14 `SUCCESS`;
+o aprendizado foi que a validação bloqueia HTML inválido antes de Terraform/Wrangler.
 
 ## 10. Subir para o GitHub (sem `Docs/`)
 
