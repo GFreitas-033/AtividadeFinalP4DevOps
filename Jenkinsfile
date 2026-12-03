@@ -58,7 +58,47 @@ pipeline {
       steps {
         timeout(time: 10, unit: 'MINUTES') {
           withSonarQubeEnv('SonarQube') {
-            waitForQualityGate abortPipeline: true
+            sh '''
+              python3 - <<'PY'
+              import json
+              import os
+              import sys
+              import time
+              import urllib.parse
+              import urllib.request
+
+              host = os.environ['SONAR_HOST_URL'].rstrip('/')
+              token = os.environ['SONAR_TOKEN']
+              with open('.scannerwork/report-task.txt') as f:
+                  info = dict(line.strip().split('=', 1) for line in f if '=' in line)
+              task_id = info['ceTaskId']
+              project = info.get('projectKey', 'unisin-site')
+
+              def get(path, params):
+                  url = host + path + '?' + urllib.parse.urlencode(params)
+                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token})
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      return json.load(r)
+
+              for _ in range(120):
+                  task = get('/api/ce/task', {'id': task_id})['task']
+                  status = task['status']
+                  print('SonarQube CE task:', status)
+                  if status == 'SUCCESS':
+                      break
+                  if status in {'FAILED', 'CANCELED'}:
+                      sys.exit('SonarQube CE task ' + status)
+                  time.sleep(5)
+              else:
+                  sys.exit('SonarQube CE task timeout')
+
+              qg = get('/api/qualitygates/project_status', {'projectKey': project})
+              status = qg['projectStatus']['status']
+              print('SonarQube Quality Gate:', status)
+              if status != 'OK':
+                  sys.exit('SonarQube Quality Gate reprovado')
+              PY
+            '''
           }
         }
       }
