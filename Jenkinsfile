@@ -58,6 +58,7 @@ pipeline {
       steps {
         timeout(time: 10, unit: 'MINUTES') {
           withSonarQubeEnv('SonarQube') {
+            withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
             sh '''
               node - <<'JS'
               const fs = require('fs');
@@ -87,6 +88,7 @@ pipeline {
               })().catch(e => { console.error(e); process.exit(1); });
 JS
             '''
+            }
           }
         }
       }
