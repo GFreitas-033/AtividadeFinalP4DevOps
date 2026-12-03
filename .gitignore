@@ -1,0 +1,17 @@
+# Tutoriais locais (nunca subir)
+Docs/
+entrega-local/
+
+# Terraform / segredos / planos
+*.tfstate
+*.tfstate.*
+*.tfplan
+plano.tfplan
+.terraform/
+.terraform.lock.hcl.bak
+backup-*.tfstate
+.env
+*.log
+
+# Node
+node_modules/

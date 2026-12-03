@@ -1,0 +1,9 @@
+{
+  "extends": ["html-validate:recommended"],
+  "rules": {
+    "no-inline-style": "off",
+    "element-permitted-content": "error",
+    "element-required-attributes": "error",
+    "no-dup-id": "error"
+  }
+}

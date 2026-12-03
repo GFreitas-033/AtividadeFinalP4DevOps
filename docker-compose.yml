@@ -1,0 +1,71 @@
+# Unisin - Jenkins + SonarQube via Docker
+# Agente Terraform/Node/Wrangler fica FORA deste compose (precisa do secret do
+# Jenkins): veja README.md secao 5 para o docker run do agente.
+# Uso: docker compose up -d   (Jenkins em :8080, SonarQube em :9000)
+# SonarQube fixado em 26.11.0.134175-community (linha 2026.5, suportada).
+# NAO use sonarqube:lts (aponta para 9.9.8, descontinuada).
+
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk21
+    container_name: jenkins-controller
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=false
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - terraform_state:/home/jenkins/tfstate
+      - ./jenkins/init:/usr/share/jenkins/ref/init.groovy.d:ro
+    networks:
+      terraform-aula:
+        aliases:
+          - jenkins-aula
+
+  sonarqube:
+    image: sonarqube:26.11.0.134175-community
+    container_name: sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      - SONAR_ES_HOST=sonarqube-db
+      - SONAR_JDBC_USERNAME=sonar
+      - SONAR_JDBC_PASSWORD=sonar
+      - SONAR_JDBC_URL=jdbc:postgresql://sonarqube-db:5432/sonarqube
+      - sonar.core.serverBaseURL=http://localhost:9000
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    depends_on:
+      - sonarqube-db
+    networks:
+      - terraform-aula
+
+  sonarqube-db:
+    image: postgres:16
+    container_name: sonarqube-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=sonar
+      - POSTGRES_PASSWORD=sonar
+      - POSTGRES_DB=sonarqube
+    volumes:
+      - sonarqube_db:/var/lib/postgresql/data
+    networks:
+      - terraform-aula
+
+volumes:
+  jenkins_home:
+  terraform_state:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  sonarqube_db:
+
+networks:
+  terraform-aula:
+    driver: bridge
