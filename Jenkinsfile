@@ -85,7 +85,7 @@ pipeline {
                 console.log('SonarQube Quality Gate:', qg.projectStatus.status);
                 if (qg.projectStatus.status !== 'OK') process.exit(1);
               })().catch(e => { console.error(e); process.exit(1); });
-              JS
+JS
             '''
           }
         }
