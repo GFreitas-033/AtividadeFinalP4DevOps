@@ -94,7 +94,8 @@ Primeiro acesso local (ambiente desta maquina, ja configurado):
 Job no Jenkins: **Pipeline `terraform-cloudflare`** usando SCM
 `https://github.com/GFreitas-033/AtividadeFinalP4DevOps.git`, branch
 `feature/pipeline-devops`, Script Path `Jenkinsfile`, label
-`terraform-cloudflare` (agente da secao 5). Build #12 = `SUCCESS`.
+`terraform-cloudflare` (agente da secao 5). Builds #12 e #14 = `SUCCESS`;
+build #13 falhou no HTML proposital e nao publicou.
 Gatilho automatico opcional: Poll SCM `H/5 * * * *`.
 
 Erros em validacao/Quality Gate/Terraform **abortam antes da publicacao**.
