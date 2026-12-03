@@ -59,45 +59,33 @@ pipeline {
         timeout(time: 10, unit: 'MINUTES') {
           withSonarQubeEnv('SonarQube') {
             sh '''
-              python3 - <<'PY'
-              import json
-              import os
-              import sys
-              import time
-              import urllib.parse
-              import urllib.request
-
-              host = os.environ['SONAR_HOST_URL'].rstrip('/')
-              token = os.environ['SONAR_TOKEN']
-              with open('.scannerwork/report-task.txt') as f:
-                  info = dict(line.strip().split('=', 1) for line in f if '=' in line)
-              task_id = info['ceTaskId']
-              project = info.get('projectKey', 'unisin-site')
-
-              def get(path, params):
-                  url = host + path + '?' + urllib.parse.urlencode(params)
-                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token})
-                  with urllib.request.urlopen(req, timeout=10) as r:
-                      return json.load(r)
-
-              for _ in range(120):
-                  task = get('/api/ce/task', {'id': task_id})['task']
-                  status = task['status']
-                  print('SonarQube CE task:', status)
-                  if status == 'SUCCESS':
-                      break
-                  if status in {'FAILED', 'CANCELED'}:
-                      sys.exit('SonarQube CE task ' + status)
-                  time.sleep(5)
-              else:
-                  sys.exit('SonarQube CE task timeout')
-
-              qg = get('/api/qualitygates/project_status', {'projectKey': project})
-              status = qg['projectStatus']['status']
-              print('SonarQube Quality Gate:', status)
-              if status != 'OK':
-                  sys.exit('SonarQube Quality Gate reprovado')
-              PY
+              node - <<'JS'
+              const fs = require('fs');
+              const host = process.env.SONAR_HOST_URL.replace(/\\/$/, '');
+              const token = process.env.SONAR_TOKEN;
+              const info = Object.fromEntries(fs.readFileSync('.scannerwork/report-task.txt', 'utf8').split('\\n').filter(Boolean).map(l => l.split('=')));
+              const taskId = info.ceTaskId;
+              const project = info.projectKey || 'unisin-site';
+              async function get(path, params) {
+                const url = host + path + '?' + new URLSearchParams(params);
+                const r = await fetch(url, {headers: {Authorization: 'Bearer ' + token}});
+                if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+                return r.json();
+              }
+              (async () => {
+                for (let i = 0; i < 120; i++) {
+                  const task = (await get('/api/ce/task', {id: taskId})).task;
+                  console.log('SonarQube CE task:', task.status);
+                  if (task.status === 'SUCCESS') break;
+                  if (['FAILED', 'CANCELED'].includes(task.status)) process.exit(1);
+                  if (i === 119) process.exit(1);
+                  await new Promise(r => setTimeout(r, 5000));
+                }
+                const qg = await get('/api/qualitygates/project_status', {projectKey: project});
+                console.log('SonarQube Quality Gate:', qg.projectStatus.status);
+                if (qg.projectStatus.status !== 'OK') process.exit(1);
+              })().catch(e => { console.error(e); process.exit(1); });
+              JS
             '''
           }
         }
