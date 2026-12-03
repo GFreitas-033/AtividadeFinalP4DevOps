@@ -143,6 +143,54 @@ header {
     line-height: 1.5;
 }
 
+/* SOBRE */
+.about {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.about-content {
+    width: 70%;
+    max-width: 800px;
+    text-align: center;
+}
+
+.about-content h2 {
+    font-size: 3rem;
+    margin-bottom: 1.5rem;
+}
+
+.about-content p {
+    color: #666b80;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    margin-bottom: 1rem;
+}
+
+.about-info {
+    display: flex;
+    justify-content: center;
+    gap: 5rem;
+    margin: 3rem 0;
+}
+
+.about-info div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.about-info strong {
+    color: #5b4bdb;
+    font-size: 2rem;
+}
+
+.about-info span {
+    color: #666b80;
+}
+
 /* FOOTER */
 footer {
     width: 100%;
